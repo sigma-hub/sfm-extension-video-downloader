@@ -377,7 +377,7 @@ async function ensureBinaryInstalled() {
 const YTDLP_ERROR_PREFIX = /^ERROR:\s*(?:\[[^\]]+\]\s*(?:[\w-]+:\s+)?)?/;
 const YTDLP_ERROR_SUFFIX = /\s*\(caused by .*$|;?\s*please report this issue on\s.*$/i;
 function extractErrorFromStderr(stderr) {
-    const lines = stderr.split('\n').map(line => line.trim()).filter(Boolean);
+    const lines = stderr.split('\n').map(line => line.trim()).filter(line => line && !/^(WARNING|NOTE):/.test(line));
     const errorLine = lines.filter(line => line.startsWith('ERROR:')).pop();
     return (errorLine ?? lines.pop() ?? '')
         .replace(YTDLP_ERROR_PREFIX, '')
