@@ -2,7 +2,7 @@
   "$schema": "./node_modules/@sigma-file-manager/api/manifest.schema.json",
   "id": "sigma.video-downloader",
   "name": "Video Downloader",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "publisher": {
     "name": "sigma-hub",
     "url": "https://github.com/sigma-hub"
@@ -75,7 +75,7 @@
     {
       "id": "yt-dlp",
       "name": "yt-dlp",
-      "version": "2026.03.17",
+      "version": "2026.12.12",
       "repository": "https://github.com/yt-dlp/yt-dlp",
       "assets": [
         {
@@ -83,8 +83,8 @@
           "arch": [
             "x64"
           ],
-          "downloadUrl": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.03.17/yt-dlp.exe",
-          "integrity": "sha256:3db811b366b2da47337d2fcfdfe5bbd9a258dad3f350c54974f005df115a1545",
+          "downloadUrl": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp.exe",
+          "integrity": "sha256:4ecf269cf8d492df9a1e5c8b52658a2b531bb18cb7739045229707fa3d8c76b6",
           "executable": "yt-dlp.exe"
         },
         {
@@ -92,14 +92,14 @@
           "arch": [
             "arm64"
           ],
-          "downloadUrl": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.03.17/yt-dlp_arm64.exe",
-          "integrity": "sha256:6cfba1af5147da0196d8c015961b1422bdd47fc2f9bb6df8cb4d1dc029939c51",
+          "downloadUrl": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp_arm64.exe",
+          "integrity": "sha256:3d672ebda85418e572033f6239c9f93f1c93b0db4f85460a84e62333e3e2a229",
           "executable": "yt-dlp.exe"
         },
         {
           "platform": "macos",
-          "downloadUrl": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.03.17/yt-dlp_macos",
-          "integrity": "sha256:e80c47b3ce712acee51d5e3d4eace2d181b44d38f1942c3a32e3c7ff53cd9ed5",
+          "downloadUrl": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp_macos",
+          "integrity": "sha256:1f5896e8d8f6a29c97ce1b9831923284cbe852d086a52b9d7286065e5bbed619",
           "executable": "yt-dlp"
         },
         {
@@ -107,8 +107,8 @@
           "arch": [
             "x64"
           ],
-          "downloadUrl": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.03.17/yt-dlp_linux",
-          "integrity": "sha256:c2b0189f581fe4a2ddd41954f1bcb7d327db04b07ed0dea97e4f1b3e09b5dd8e",
+          "downloadUrl": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp_linux",
+          "integrity": "sha256:57fb976d662123be366065e364f0f4a8924007c2988c7b1ca3b309201333cc7a",
           "executable": "yt-dlp"
         },
         {
@@ -116,8 +116,8 @@
           "arch": [
             "arm64"
           ],
-          "downloadUrl": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.03.17/yt-dlp_linux_aarch64",
-          "integrity": "sha256:6bfa19736181da9e2e066f9c767da2f24fdcc5e148fa5034d1feb09132f89ad5",
+          "downloadUrl": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp_linux_aarch64",
+          "integrity": "sha256:13bfe554bc33a4c476a57f95484ddc3003a67d57381002ce2193005b84cbb81a",
           "executable": "yt-dlp"
         }
       ]

@@ -44,7 +44,6 @@
   "extensionTitle": "Video Downloader",
   "recordingStream": "Đang ghi phát trực tiếp...",
   "failedSetup": "Không thể thiết lập Video Downloader. Hãy thử cài đặt lại tiện ích.",
-  "youtubeCookiesWarning": "Một số video YouTube cần cookie trước khi tải xuống.",
   "cookiesDialogTitleManage": "Quản lý cookie YouTube",
   "cookiesDialogTitleSetup": "Thiết lập cookie YouTube",
   "cookiesDialogIntro": "YouTube hiện yêu cầu đăng nhập đối với hầu hết video. Dữ liệu đăng nhập của bạn nằm trong cookie trình duyệt, vì vậy bạn cần xuất chúng thủ công và nhập vào tiện ích.",

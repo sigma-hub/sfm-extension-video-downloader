@@ -44,7 +44,6 @@
   "extensionTitle": "Video Downloader",
   "recordingStream": "در حال ضبط پخش...",
   "failedSetup": "راه‌اندازی Video Downloader ناموفق بود. افزونه را مجدداً نصب کنید.",
-  "youtubeCookiesWarning": "برخی ویدیوهای YouTube برای دانلود به کوکی نیاز دارند.",
   "cookiesDialogTitleManage": "مدیریت کوکی‌های YouTube",
   "cookiesDialogTitleSetup": "تنظیم کوکی‌های YouTube",
   "cookiesDialogIntro": "یوتیوب اکنون برای بیشتر ویدیوها نیاز به ورود دارد. داده‌های ورود شما در کوکی‌های مرورگر قرار دارند، بنابراین باید آن‌ها را به صورت دستی صادر کرده و به افزونه وارد کنید.",

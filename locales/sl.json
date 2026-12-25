@@ -44,7 +44,6 @@
   "extensionTitle": "Video Downloader",
   "recordingStream": "Snemanje predvajanja...",
   "failedSetup": "Ni mogoče nastaviti Video Downloader. Poskusite ponovno namestiti razširitev.",
-  "youtubeCookiesWarning": "Nekateri videoposnetki YouTube potrebujejo piškotke pred prenosom.",
   "cookiesDialogTitleManage": "Upravljanje YouTube piškotkov",
   "cookiesDialogTitleSetup": "Nastavitev YouTube piškotkov",
   "cookiesDialogIntro": "YouTube zdaj za večino videoposnetkov zahteva prijavo. Vaši prijavni podatki so shranjeni v piškotkih brskalnika, zato jih morate ročno izvoziti in uvoziti v razširitev.",

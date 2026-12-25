@@ -307,15 +307,14 @@ function getPreviewErrorState(url, rawError, hasSavedCookies) {
             cookieButtonLabel: hasSavedCookies ? t('replaceYoutubeCookies') : t('setupYoutubeCookiesLabel'),
         };
     }
-    const isYoutube = platform === 'youtube';
     return {
         statusElements: buildPreviewNoticeElements({
             title: t('couldNotLoadPreview'),
             description: t('urlInvalidOrUnavailable'),
             detail: normalizedError ? t('tryDifferentUrlOrRetry') : '',
         }),
-        needsCookieSetup: isYoutube,
-        cookieButtonLabel: hasSavedCookies ? t('replaceYoutubeCookies') : t('setupYoutubeCookiesLabel'),
+        needsCookieSetup: false,
+        cookieButtonLabel: '',
     };
 }
 function getVideoQualityOptions(translate) {
@@ -375,15 +374,14 @@ async function ensureBinaryInstalled() {
     }
     return { binaryPath };
 }
+const YTDLP_ERROR_PREFIX = /^ERROR:\s*(?:\[[^\]]+\]\s*(?:[\w-]+:\s+)?)?/;
+const YTDLP_ERROR_SUFFIX = /\s*\(caused by .*$|;?\s*please report this issue on\s.*$/i;
 function extractErrorFromStderr(stderr) {
-    if (!stderr)
-        return '';
-    const lines = stderr.split('\n').filter(line => line.trim());
-    const errorLines = lines.filter(line => {
-        const trimmed = line.trim();
-        return !trimmed.startsWith('WARNING:') && !trimmed.startsWith('NOTE:');
-    });
-    return errorLines.join('\n');
+    const lines = stderr.split('\n').map(line => line.trim()).filter(line => line && !/^(WARNING|NOTE):/.test(line));
+    const errorLine = lines.filter(line => line.startsWith('ERROR:')).pop();
+    return (errorLine ?? lines.pop() ?? '')
+        .replace(YTDLP_ERROR_PREFIX, '')
+        .replace(YTDLP_ERROR_SUFFIX, '');
 }
 function buildFormatSelector(options) {
     const { platform, mode, videoQuality, audioQuality, twitchQuality } = options;
@@ -679,7 +677,7 @@ async function fetchVideoInfo(effectiveBinaryPath, url, toolchainOptions) {
         const args = buildVideoInfoArgs(url, toolchainOptions);
         const result = await sigma.shell.run(effectiveBinaryPath, args);
         if (result.code !== 0 || !result.stdout || !result.stdout.trim()) {
-            const stderrSummary = extractErrorFromStderr(result.stderr || '') || result.stderr?.split('\n').filter((line) => line.trim()).slice(-3).join(' ') || 'Unknown error';
+            const stderrSummary = extractErrorFromStderr(result.stderr || '') || 'Unknown error';
             return { error: stderrSummary };
         }
         const data = JSON.parse(result.stdout);
@@ -716,7 +714,6 @@ async function fetchVideoInfo(effectiveBinaryPath, url, toolchainOptions) {
     }
 }
 async function createDownloadModal(prefilledUrl) {
-    let videoInfoValid = false;
     let debounceTimeout = null;
     let fetchAborted = false;
     return new Promise((resolve) => {
@@ -733,7 +730,6 @@ async function createDownloadModal(prefilledUrl) {
                 debounceTimeout = null;
             }
             fetchAborted = true;
-            videoInfoValid = false;
             if (!url) {
                 modal.setContent(buildPreviewContent('', null, { statusTextKey: 'pasteUrlToSeePreview' }));
                 modal.setButtons([]);
@@ -779,31 +775,10 @@ async function createDownloadModal(prefilledUrl) {
                 if (fetchAborted)
                     return;
                 if (!('error' in videoInfo) && videoInfo.thumbnail) {
-                    const isYouTubeUrl = detectPlatform(urlForFetch) === 'youtube';
-                    const savedCookiesPath = await getSavedCookiesPath();
-                    const showCookieWarning = isYouTubeUrl && !savedCookiesPath;
-                    const showDownloadButton = !showCookieWarning;
-                    if (showDownloadButton) {
-                        videoInfoValid = true;
-                    }
-                    const fullContent = buildPreviewContent(urlForFetch, videoInfo, null);
-                    if (showCookieWarning) {
-                        fullContent.push(sigma.ui.separator());
-                        fullContent.push(sigma.ui.text(t('youtubeCookiesWarning')));
-                        fullContent.push({
-                            type: 'button',
-                            id: 'setup-cookies',
-                            label: t('setupYoutubeCookiesLabel'),
-                            variant: 'primary',
-                        });
-                        modal.setButtons([]);
-                    }
-                    else {
-                        modal.setButtons([
-                            { id: 'download', label: t('download'), variant: 'primary', shortcut: { key: 'Enter' } },
-                        ]);
-                    }
-                    modal.setContent(fullContent);
+                    modal.setButtons([
+                        { id: 'download', label: t('download'), variant: 'primary', shortcut: { key: 'Enter' } },
+                    ]);
+                    modal.setContent(buildPreviewContent(urlForFetch, videoInfo, null));
                     modal.updateElement('url', { value: urlForFetch });
                 }
                 else {
@@ -900,6 +875,13 @@ async function ensureYtDlpWrapper(ytDlpBinaryPath, pathPrependDirs) {
     }
     console.log('[Video Downloader] Created wrapper at:', cachedWrapperPath);
     return cachedWrapperPath;
+}
+function showDownloadError(message) {
+    sigma.ui.showNotification({
+        title: t('downloadFailed'),
+        subtitle: message,
+        type: 'error',
+    });
 }
 async function runYtDlp(binaryPath, options) {
     const formatSelector = buildFormatSelector(options);
@@ -1068,12 +1050,7 @@ async function runYtDlp(binaryPath, options) {
             return { success: true, needsCookieSetup: false };
         }
         if (!isCancelled) {
-            const errorMessage = extractErrorFromStderr(cookiesResult.stderr || '');
-            sigma.ui.showNotification({
-                title: t('downloadFailed'),
-                subtitle: errorMessage || t('ytdlpErrorCheckUrl'),
-                type: 'error'
-            });
+            showDownloadError(extractErrorFromStderr(cookiesResult.stderr || '') || t('ytdlpErrorCheckUrl'));
         }
         return { success: false, needsCookieSetup: false };
     }
@@ -1095,6 +1072,9 @@ async function runYtDlp(binaryPath, options) {
                 const savedCookiesOutput = (savedCookiesResult.stderr || '') + '\n' + (savedCookiesResult.stdout || '');
                 if (!shouldRetryWithBrowserCookies({ platform: options.platform }, savedCookiesOutput)) {
                     console.log('[Video Downloader] Saved cookies worked (auth passed) but download failed for another reason');
+                    if (!isCancelled) {
+                        showDownloadError(extractErrorFromStderr(savedCookiesResult.stderr || '') || t('ytdlpErrorCheckUrl'));
+                    }
                     return { success: false, needsCookieSetup: false };
                 }
                 console.log('[Video Downloader] Saved cookies file did not work, clearing saved path');
@@ -1131,25 +1111,13 @@ async function runYtDlp(binaryPath, options) {
             return { success: false, needsCookieSetup: true };
         }
         if (needsLogin) {
-            sigma.ui.showNotification({
-                title: t('downloadFailed'),
-                subtitle: t('videoRequiresLogin'),
-                type: 'error'
-            });
+            showDownloadError(t('videoRequiresLogin'));
         }
         else if (needsJsRuntime) {
-            sigma.ui.showNotification({
-                title: t('downloadFailed'),
-                subtitle: t('youtubeNeedsDeno'),
-                type: 'error'
-            });
+            showDownloadError(t('youtubeNeedsDeno'));
         }
         else {
-            sigma.ui.showNotification({
-                title: t('downloadFailed'),
-                subtitle: errorMessage || t('ytdlpErrorReinstall'),
-                type: 'error'
-            });
+            showDownloadError(errorMessage || t('ytdlpErrorReinstall'));
         }
     }
     return { success: commandResult.code === 0, needsCookieSetup: false };

@@ -44,7 +44,6 @@
   "extensionTitle": "Video Downloader",
   "recordingStream": "Grabando transmisión...",
   "failedSetup": "No se pudo configurar Video Downloader. Prueba a reinstalar la extensión.",
-  "youtubeCookiesWarning": "Algunos videos de YouTube necesitan cookies para poder descargarse.",
   "cookiesDialogTitleManage": "Gestionar cookies de YouTube",
   "cookiesDialogTitleSetup": "Configuración de cookies de YouTube",
   "cookiesDialogIntro": "YouTube ahora requiere iniciar sesión para la mayoría de los videos. Tus datos de inicio de sesión están en las cookies del navegador, así que debes exportarlas manualmente e importarlas en la extensión.",

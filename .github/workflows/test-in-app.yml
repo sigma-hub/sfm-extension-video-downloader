@@ -1,0 +1,73 @@
+name: Test in app
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - package.json
+      - src/**
+      - locales/**
+      - .github/workflows/test-in-app.yml
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit of this repository to test
+        type: string
+        required: true
+    outputs:
+      unverified:
+        description: Sites that could not be checked from the runner, such as YouTube asking for a sign-in
+        value: ${{ jobs.windows.outputs.unverified }}
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 75
+    outputs:
+      unverified: ${{ steps.test.outputs.unverified }}
+    env:
+      SFM_E2E_ARTIFACTS_DIR: ${{ github.workspace }}\e2e-webdriver\artifacts
+      SFM_E2E_LOCAL_EXTENSIONS_DIR: ${{ github.workspace }}\local-extensions
+    steps:
+      - name: Checkout Sigma File Manager
+        uses: actions/checkout@v4
+        with:
+          repository: aleksey-hoffman/sigma-file-manager
+
+      - name: Checkout the extension
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          path: local-extensions/sfm-extension-video-downloader
+
+      - name: Build app for WebDriver
+        uses: ./.github/actions/build-windows-e2e
+        with:
+          save-rust-cache: false
+
+      - name: Test the extension
+        id: test
+        timeout-minutes: 20
+        shell: bash
+        working-directory: e2e-webdriver
+        env:
+          SFM_SKIP_TAURI_BUILD_FOR_WEBDRIVER: "1"
+        run: |
+          set -o pipefail
+          npx wdio run wdio.conf.js --spec ./test/extensions/video-downloader.e2e.js 2>&1 | tee test.log
+          if grep -q "::warning title=Video Downloader not verified" test.log; then
+            echo "unverified=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-in-app-artifacts
+          path: e2e-webdriver/artifacts
+          if-no-files-found: ignore
+          retention-days: 7
