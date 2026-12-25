@@ -44,7 +44,6 @@
   "extensionTitle": "Video Downloader",
   "recordingStream": "Akış kaydediliyor...",
   "failedSetup": "Video Downloader kurulamadı. Uzantıyı yeniden yüklemeyi deneyin.",
-  "youtubeCookiesWarning": "Bazı YouTube videoları indirilmeden önce çerez gerektirir.",
   "cookiesDialogTitleManage": "YouTube çerezlerini yönet",
   "cookiesDialogTitleSetup": "YouTube çerezlerini ayarla",
   "cookiesDialogIntro": "YouTube artık çoğu video için oturum açmayı gerektiriyor. Oturum verileriniz tarayıcı çerezlerinde bulunduğu için bunları manuel olarak dışa aktarıp uzantıya içe aktarmanız gerekir.",

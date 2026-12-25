@@ -44,7 +44,6 @@
   "extensionTitle": "Video Downloader",
   "recordingStream": "正在录制流...",
   "failedSetup": "无法设置 Video Downloader。请尝试重新安装扩展。",
-  "youtubeCookiesWarning": "部分 YouTube 视频需要 cookies 才能下载。",
   "cookiesDialogTitleManage": "管理 YouTube cookies",
   "cookiesDialogTitleSetup": "设置 YouTube cookies",
   "cookiesDialogIntro": "YouTube 现在对大多数视频要求登录。您的登录数据保存在浏览器 cookies 中，因此您需要手动导出并导入到扩展中。",

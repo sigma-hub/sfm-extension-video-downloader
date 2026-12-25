@@ -21,4 +21,4 @@ Download videos, playlists, audio, and streams from YouTube, Twitch, and 1000+ o
 ## Notes
 
 - `Download directory`: The media is downloaded to the currently opened directory in navigator view, otherwise it falls back to `Downloads` directory.
-- `YouTube`: Before you can start downloading videos from YouTube, you will be prompted to provide your YouTube account cookies first.
+- `YouTube`: Most videos download without an account. When YouTube asks to sign in, for example for age-restricted videos, the extension asks for your YouTube cookies.

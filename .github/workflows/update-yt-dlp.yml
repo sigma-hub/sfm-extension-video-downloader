@@ -6,18 +6,25 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: update-yt-dlp
 
+env:
+  UPDATE_BRANCH: deps/yt-dlp
+
 jobs:
   update:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
     env:
       GITHUB_TOKEN: ${{ github.token }}
-      UPDATE_BRANCH: deps/yt-dlp
+    outputs:
+      version: ${{ steps.push.outputs.version }}
+      sha: ${{ steps.push.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
 
@@ -28,7 +35,8 @@ jobs:
       - name: Update the pinned yt-dlp version
         run: node scripts/update-yt-dlp.mjs
 
-      - name: Open or refresh the pull request
+      - name: Push the update branch
+        id: push
         run: |
           if git diff --quiet; then
             exit 0
@@ -37,8 +45,9 @@ jobs:
           version=$(node -p "require('./package.json').binaries.find(({ id }) => id === 'yt-dlp').version")
           title="Deps: update yt-dlp to $version"
 
-          open_title=$(gh pr list --head "$UPDATE_BRANCH" --state open --json title --jq '.[0].title // ""')
-          if [ "$open_title" = "$title" ]; then
+          # A closed pull request means this version was turned down.
+          known_titles=$(gh pr list --head "$UPDATE_BRANCH" --state all --json title --jq '.[].title')
+          if grep -qxF "$title" <<< "$known_titles"; then
             exit 0
           fi
 
@@ -48,9 +57,59 @@ jobs:
           git commit -am "$title"
           git push --force origin "$UPDATE_BRANCH"
 
-          body="Updates the bundled yt-dlp to [$version](https://github.com/yt-dlp/yt-dlp/releases/tag/$version)."
-          if [ -n "$open_title" ]; then
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: update
+    if: needs.update.outputs.sha != ''
+    uses: ./.github/workflows/test-in-app.yml
+    with:
+      ref: ${{ needs.update.outputs.sha }}
+
+  # Pull requests opened with the workflow token start no workflows, so the
+  # test runs above and its result is attached to the commit here.
+  pull-request:
+    needs: [update, test]
+    if: ${{ !cancelled() && needs.update.outputs.sha != '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      statuses: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.update.outputs.version }}
+      SHA: ${{ needs.update.outputs.sha }}
+      TEST_RESULT: ${{ needs.test.result }}
+      UNVERIFIED: ${{ needs.test.outputs.unverified }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      BASE_BRANCH: ${{ github.event.repository.default_branch }}
+    steps:
+      - name: Open or refresh the pull request
+        run: |
+          if [ "$TEST_RESULT" != "success" ]; then
+            state=failure
+            summary="Downloads failed with this version"
+          elif [ "$UNVERIFIED" = "true" ]; then
+            state=success
+            summary="Passed, but some sites could not be checked"
+          else
+            state=success
+            summary="Downloads work with this version"
+          fi
+
+          title="Deps: update yt-dlp to $VERSION"
+          body="Updates the bundled yt-dlp to [$VERSION](https://github.com/yt-dlp/yt-dlp/releases/tag/$VERSION).
+
+          Test in the app: [$summary]($RUN_URL)."
+
+          if [ "$(gh pr list --head "$UPDATE_BRANCH" --state open --json number --jq length)" -gt 0 ]; then
             gh pr edit "$UPDATE_BRANCH" --title "$title" --body "$body"
           else
-            gh pr create --head "$UPDATE_BRANCH" --base "${{ github.event.repository.default_branch }}" --title "$title" --body "$body"
+            gh pr create --head "$UPDATE_BRANCH" --base "$BASE_BRANCH" --title "$title" --body "$body"
           fi
+
+          gh api "repos/$GH_REPO/statuses/$SHA" --silent \
+            -f state="$state" -f context="Test in app" -f description="$summary" -f target_url="$RUN_URL"

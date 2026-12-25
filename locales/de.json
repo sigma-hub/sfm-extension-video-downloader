@@ -44,7 +44,6 @@
   "extensionTitle": "Video Downloader",
   "recordingStream": "Stream wird aufgezeichnet...",
   "failedSetup": "Video Downloader konnte nicht eingerichtet werden. Versuchen Sie, die Erweiterung neu zu installieren.",
-  "youtubeCookiesWarning": "Einige YouTube-Videos benötigen Cookies, bevor sie heruntergeladen werden können.",
   "cookiesDialogTitleManage": "YouTube-Cookies verwalten",
   "cookiesDialogTitleSetup": "YouTube-Cookies einrichten",
   "cookiesDialogIntro": "YouTube erfordert jetzt für die meisten Videos eine Anmeldung. Ihre Anmeldedaten befinden sich in Browser-Cookies, daher müssen Sie diese manuell exportieren und in die Erweiterung importieren.",

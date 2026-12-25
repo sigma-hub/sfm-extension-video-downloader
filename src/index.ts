@@ -376,15 +376,14 @@ function getPreviewErrorState(
     };
   }
 
-  const isYoutube = platform === 'youtube';
   return {
     statusElements: buildPreviewNoticeElements({
       title: t('couldNotLoadPreview'),
       description: t('urlInvalidOrUnavailable'),
       detail: normalizedError ? t('tryDifferentUrlOrRetry') : '',
     }),
-    needsCookieSetup: isYoutube,
-    cookieButtonLabel: hasSavedCookies ? t('replaceYoutubeCookies') : t('setupYoutubeCookiesLabel'),
+    needsCookieSetup: false,
+    cookieButtonLabel: '',
   };
 }
 
@@ -451,14 +450,15 @@ async function ensureBinaryInstalled() {
   return { binaryPath };
 }
 
+const YTDLP_ERROR_PREFIX = /^ERROR:\s*(?:\[[^\]]+\]\s*(?:[\w-]+:\s+)?)?/;
+const YTDLP_ERROR_SUFFIX = /\s*\(caused by .*$|;?\s*please report this issue on\s.*$/i;
+
 function extractErrorFromStderr(stderr: string): string {
-  if (!stderr) return '';
-  const lines = stderr.split('\n').filter(line => line.trim());
-  const errorLines = lines.filter(line => {
-    const trimmed = line.trim();
-    return !trimmed.startsWith('WARNING:') && !trimmed.startsWith('NOTE:');
-  });
-  return errorLines.join('\n');
+  const lines = stderr.split('\n').map(line => line.trim()).filter(Boolean);
+  const errorLine = lines.filter(line => line.startsWith('ERROR:')).pop();
+  return (errorLine ?? lines.pop() ?? '')
+    .replace(YTDLP_ERROR_PREFIX, '')
+    .replace(YTDLP_ERROR_SUFFIX, '');
 }
 
 function buildFormatSelector(options: YtDlpBuildOptions): string | null {
@@ -812,7 +812,7 @@ async function fetchVideoInfo(
     const args = buildVideoInfoArgs(url, toolchainOptions);
     const result = await sigma.shell.run(effectiveBinaryPath, args);
     if (result.code !== 0 || !result.stdout || !result.stdout.trim()) {
-      const stderrSummary = extractErrorFromStderr(result.stderr || '') || result.stderr?.split('\n').filter((line) => line.trim()).slice(-3).join(' ') || 'Unknown error';
+      const stderrSummary = extractErrorFromStderr(result.stderr || '') || 'Unknown error';
       return { error: stderrSummary };
     }
     const data = JSON.parse(result.stdout) as Record<string, unknown>;
@@ -851,7 +851,6 @@ async function fetchVideoInfo(
 async function createDownloadModal(
   prefilledUrl?: string,
 ): Promise<DownloadModalResult | null> {
-  let videoInfoValid = false;
   let debounceTimeout: ReturnType<typeof setTimeout> | null = null;
   let fetchAborted = false;
 
@@ -870,7 +869,6 @@ async function createDownloadModal(
         debounceTimeout = null;
       }
       fetchAborted = true;
-      videoInfoValid = false;
 
       if (!url) {
         modal.setContent(buildPreviewContent('', null, { statusTextKey: 'pasteUrlToSeePreview' }));
@@ -921,30 +919,10 @@ async function createDownloadModal(
         if (fetchAborted) return;
 
         if (!('error' in videoInfo) && videoInfo.thumbnail) {
-          const isYouTubeUrl = detectPlatform(urlForFetch) === 'youtube';
-          const savedCookiesPath = await getSavedCookiesPath();
-          const showCookieWarning = isYouTubeUrl && !savedCookiesPath;
-          const showDownloadButton = !showCookieWarning;
-          if (showDownloadButton) {
-            videoInfoValid = true;
-          }
-          const fullContent = buildPreviewContent(urlForFetch, videoInfo as VideoInfo, null);
-          if (showCookieWarning) {
-            fullContent.push(sigma.ui.separator());
-            fullContent.push(sigma.ui.text(t('youtubeCookiesWarning')));
-            fullContent.push({
-              type: 'button',
-              id: 'setup-cookies',
-              label: t('setupYoutubeCookiesLabel'),
-              variant: 'primary' as const,
-            });
-            modal.setButtons([]);
-          } else {
-            modal.setButtons([
-              { id: 'download', label: t('download'), variant: 'primary' as const, shortcut: { key: 'Enter' } },
-            ]);
-          }
-          modal.setContent(fullContent);
+          modal.setButtons([
+            { id: 'download', label: t('download'), variant: 'primary' as const, shortcut: { key: 'Enter' } },
+          ]);
+          modal.setContent(buildPreviewContent(urlForFetch, videoInfo as VideoInfo, null));
           modal.updateElement('url', { value: urlForFetch });
         } else {
           const rawError = 'error' in videoInfo ? videoInfo.error : '';
@@ -1051,6 +1029,14 @@ async function ensureYtDlpWrapper(
 
   console.log('[Video Downloader] Created wrapper at:', cachedWrapperPath);
   return cachedWrapperPath;
+}
+
+function showDownloadError(message: string): void {
+  sigma.ui.showNotification({
+    title: t('downloadFailed'),
+    subtitle: message,
+    type: 'error',
+  });
 }
 
 async function runYtDlp(
@@ -1240,12 +1226,7 @@ async function runYtDlp(
       return { success: true, needsCookieSetup: false };
     }
     if (!isCancelled) {
-      const errorMessage = extractErrorFromStderr(cookiesResult.stderr || '');
-      sigma.ui.showNotification({
-        title: t('downloadFailed'),
-        subtitle: errorMessage || t('ytdlpErrorCheckUrl'),
-        type: 'error'
-      });
+      showDownloadError(extractErrorFromStderr(cookiesResult.stderr || '') || t('ytdlpErrorCheckUrl'));
     }
     return { success: false, needsCookieSetup: false };
   }
@@ -1269,6 +1250,9 @@ async function runYtDlp(
         const savedCookiesOutput = (savedCookiesResult.stderr || '') + '\n' + (savedCookiesResult.stdout || '');
         if (!shouldRetryWithBrowserCookies({ platform: options.platform }, savedCookiesOutput)) {
           console.log('[Video Downloader] Saved cookies worked (auth passed) but download failed for another reason');
+          if (!isCancelled) {
+            showDownloadError(extractErrorFromStderr(savedCookiesResult.stderr || '') || t('ytdlpErrorCheckUrl'));
+          }
           return { success: false, needsCookieSetup: false };
         }
         console.log('[Video Downloader] Saved cookies file did not work, clearing saved path');
@@ -1312,23 +1296,11 @@ async function runYtDlp(
     }
 
     if (needsLogin) {
-      sigma.ui.showNotification({
-        title: t('downloadFailed'),
-        subtitle: t('videoRequiresLogin'),
-        type: 'error'
-      });
+      showDownloadError(t('videoRequiresLogin'));
     } else if (needsJsRuntime) {
-      sigma.ui.showNotification({
-        title: t('downloadFailed'),
-        subtitle: t('youtubeNeedsDeno'),
-        type: 'error'
-      });
+      showDownloadError(t('youtubeNeedsDeno'));
     } else {
-      sigma.ui.showNotification({
-        title: t('downloadFailed'),
-        subtitle: errorMessage || t('ytdlpErrorReinstall'),
-        type: 'error'
-      });
+      showDownloadError(errorMessage || t('ytdlpErrorReinstall'));
     }
   }
 

@@ -44,7 +44,6 @@
   "extensionTitle": "Video Downloader",
   "recordingStream": "Enregistrement du flux...",
   "failedSetup": "Échec de la configuration de Video Downloader. Essayez de réinstaller l'extension.",
-  "youtubeCookiesWarning": "Certaines vidéos YouTube nécessitent des cookies pour être téléchargées.",
   "cookiesDialogTitleManage": "Gérer les cookies YouTube",
   "cookiesDialogTitleSetup": "Configuration des cookies YouTube",
   "cookiesDialogIntro": "YouTube exige maintenant une connexion pour la plupart des vidéos. Vos données de connexion se trouvent dans les cookies du navigateur, vous devez donc les exporter manuellement puis les importer dans l'extension.",

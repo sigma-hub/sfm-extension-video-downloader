@@ -44,7 +44,6 @@
   "extensionTitle": "Video Downloader",
   "recordingStream": "Запись потока...",
   "failedSetup": "Не удалось настроить Video Downloader. Попробуйте переустановить расширение.",
-  "youtubeCookiesWarning": "Для загрузки некоторых видео YouTube требуются cookies.",
   "cookiesDialogTitleManage": "Управление cookies YouTube",
   "cookiesDialogTitleSetup": "Настройка cookies YouTube",
   "cookiesDialogIntro": "Теперь YouTube требует входа в аккаунт для большинства видео. Ваши данные входа хранятся в cookies браузера, поэтому их нужно вручную экспортировать и импортировать в расширение.",

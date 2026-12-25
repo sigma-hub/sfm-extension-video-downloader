@@ -44,7 +44,6 @@
   "extensionTitle": "Video Downloader",
   "recordingStream": "ストリーム録画中...",
   "failedSetup": "Video Downloaderのセットアップに失敗しました。拡張機能を再インストールしてください。",
-  "youtubeCookiesWarning": "一部のYouTube動画はダウンロードする前にCookieが必要です。",
   "cookiesDialogTitleManage": "YouTube Cookieの管理",
   "cookiesDialogTitleSetup": "YouTube Cookieの設定",
   "cookiesDialogIntro": "YouTube では現在、ほとんどの動画でログインが必要です。ログイン情報はブラウザの Cookie に保存されているため、手動でエクスポートして拡張機能にインポートする必要があります。",
